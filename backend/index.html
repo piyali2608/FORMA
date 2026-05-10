@@ -1,0 +1,1433 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>FORMA — Architecture & Design Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=DM+Mono:wght@300;400;500&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+  /* ─── TOKENS ─── */
+  :root {
+    --bg:        #f5f3ef;
+    --bg2:       #edeae4;
+    --surface:   #ffffff;
+    --border:    #d6d1c7;
+    --text:      #1a1814;
+    --muted:     #7a7570;
+    --accent:    #c8a96e;
+    --accent2:   #2a2520;
+    --nav-h:     72px;
+    --ease: cubic-bezier(.4,0,.2,1);
+    --ease-out: cubic-bezier(0,0,.2,1);
+  }
+  [data-theme="dark"] {
+    --bg:        #131210;
+    --bg2:       #1c1a17;
+    --surface:   #222018;
+    --border:    #2e2b25;
+    --text:      #f0ece4;
+    --muted:     #7a7570;
+    --accent:    #c8a96e;
+    --accent2:   #f0ece4;
+  }
+
+  /* ─── RESET ─── */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; font-size: 16px; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Outfit', sans-serif;
+    font-weight: 300;
+    transition: background .4s var(--ease), color .4s var(--ease);
+    overflow-x: hidden;
+  }
+  img { display: block; width: 100%; object-fit: cover; }
+  a { text-decoration: none; color: inherit; }
+  ul { list-style: none; }
+  button { cursor: pointer; border: none; background: none; font: inherit; }
+
+  /* ─── SCROLLBAR ─── */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--accent); border-radius: 2px; }
+
+  /* ─── NAVIGATION ─── */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    height: var(--nav-h);
+    display: flex; align-items: center;
+    padding: 0 clamp(1.5rem, 5vw, 4rem);
+    border-bottom: 1px solid transparent;
+    transition: border-color .3s, background .3s, backdrop-filter .3s;
+  }
+  nav.scrolled {
+    background: color-mix(in srgb, var(--bg) 85%, transparent);
+    backdrop-filter: blur(16px);
+    border-color: var(--border);
+  }
+  .nav-logo {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.6rem; font-weight: 600;
+    letter-spacing: .12em;
+    color: var(--text);
+    flex-shrink: 0;
+  }
+  .nav-logo span { color: var(--accent); }
+  .nav-links {
+    display: flex; gap: 2.5rem;
+    margin-left: auto;
+    font-family: 'DM Mono', monospace;
+    font-size: .7rem; letter-spacing: .15em; text-transform: uppercase;
+  }
+  .nav-links a {
+    color: var(--muted);
+    transition: color .2s;
+    position: relative;
+  }
+  .nav-links a::after {
+    content: '';
+    position: absolute; left: 0; bottom: -3px; width: 0; height: 1px;
+    background: var(--accent);
+    transition: width .3s var(--ease);
+  }
+  .nav-links a:hover, .nav-links a.active { color: var(--text); }
+  .nav-links a:hover::after, .nav-links a.active::after { width: 100%; }
+  .nav-right { display: flex; align-items: center; gap: 1.5rem; margin-left: 2.5rem; }
+
+  /* Theme toggle */
+  .theme-toggle {
+    width: 44px; height: 24px;
+    border-radius: 12px;
+    background: var(--border);
+    position: relative;
+    transition: background .3s;
+    flex-shrink: 0;
+  }
+  .theme-toggle::after {
+    content: '';
+    position: absolute; top: 3px; left: 3px;
+    width: 18px; height: 18px; border-radius: 50%;
+    background: var(--accent);
+    transition: transform .3s var(--ease);
+  }
+  [data-theme="dark"] .theme-toggle::after { transform: translateX(20px); }
+
+  .nav-cta {
+    font-family: 'DM Mono', monospace;
+    font-size: .68rem; letter-spacing: .15em; text-transform: uppercase;
+    padding: .6rem 1.4rem;
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    border-radius: 2px;
+    transition: background .2s, color .2s;
+  }
+  .nav-cta:hover { background: var(--accent); color: var(--bg); }
+
+  /* Mobile menu */
+  .burger { display: none; flex-direction: column; gap: 5px; padding: 4px; }
+  .burger span { width: 22px; height: 1.5px; background: var(--text); transition: all .3s; display: block; }
+
+  /* ─── HERO ─── */
+  #home {
+    min-height: 100svh;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    padding-top: var(--nav-h);
+    position: relative;
+    overflow: hidden;
+  }
+  .hero-left {
+    display: flex; flex-direction: column; justify-content: center;
+    padding: clamp(3rem,8vw,8rem) clamp(1.5rem,5vw,4rem);
+    position: relative; z-index: 2;
+  }
+  .hero-tag {
+    font-family: 'DM Mono', monospace;
+    font-size: .68rem; letter-spacing: .2em; text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 2rem;
+    display: flex; align-items: center; gap: .75rem;
+    opacity: 0; animation: fadeUp .8s .2s var(--ease-out) forwards;
+  }
+  .hero-tag::before {
+    content: ''; width: 32px; height: 1px; background: var(--accent);
+  }
+  .hero-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(3.2rem, 7vw, 6.5rem);
+    font-weight: 300; line-height: 1.05;
+    letter-spacing: -.01em;
+    margin-bottom: 2rem;
+    opacity: 0; animation: fadeUp .9s .35s var(--ease-out) forwards;
+  }
+  .hero-title em { font-style: italic; color: var(--accent); }
+  .hero-sub {
+    max-width: 440px;
+    color: var(--muted); font-size: 1rem; line-height: 1.75;
+    margin-bottom: 3rem;
+    opacity: 0; animation: fadeUp .9s .5s var(--ease-out) forwards;
+  }
+  .hero-actions {
+    display: flex; gap: 1rem; flex-wrap: wrap;
+    opacity: 0; animation: fadeUp .9s .65s var(--ease-out) forwards;
+  }
+  .btn-primary {
+    display: inline-flex; align-items: center; gap: .6rem;
+    background: var(--text); color: var(--bg);
+    padding: .9rem 2rem; border-radius: 2px;
+    font-family: 'DM Mono', monospace;
+    font-size: .72rem; letter-spacing: .15em; text-transform: uppercase;
+    transition: background .25s, color .25s, transform .2s;
+  }
+  .btn-primary:hover { background: var(--accent); color: var(--bg); transform: translateY(-2px); }
+  .btn-outline {
+    display: inline-flex; align-items: center; gap: .6rem;
+    border: 1px solid var(--border); color: var(--muted);
+    padding: .9rem 2rem; border-radius: 2px;
+    font-family: 'DM Mono', monospace;
+    font-size: .72rem; letter-spacing: .15em; text-transform: uppercase;
+    transition: border-color .25s, color .25s, transform .2s;
+  }
+  .btn-outline:hover { border-color: var(--text); color: var(--text); transform: translateY(-2px); }
+
+  .hero-right {
+    position: relative; overflow: hidden;
+    opacity: 0; animation: fadeIn 1.2s .4s var(--ease-out) forwards;
+  }
+  .hero-img-wrap {
+    position: absolute; inset: 0;
+    background: var(--bg2);
+    overflow: hidden;
+  }
+  /* Architectural pattern as hero visual */
+  .hero-pattern {
+    position: absolute; inset: 0;
+    background:
+      linear-gradient(135deg, var(--bg2) 0%, color-mix(in srgb, var(--accent) 8%, var(--bg2)) 100%);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .hero-pattern svg {
+    width: 85%; height: 85%;
+    opacity: .18;
+  }
+  [data-theme="dark"] .hero-pattern svg { opacity: .12; }
+  .hero-badge {
+    position: absolute; bottom: 2.5rem; left: 2.5rem;
+    background: color-mix(in srgb, var(--bg) 90%, transparent);
+    backdrop-filter: blur(12px);
+    border: 1px solid var(--border);
+    padding: 1.25rem 1.5rem; border-radius: 4px;
+    animation: fadeUp .9s .9s var(--ease-out) both;
+  }
+  .hero-badge-num {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 2.8rem; font-weight: 300; color: var(--accent);
+    line-height: 1;
+  }
+  .hero-badge-label {
+    font-family: 'DM Mono', monospace;
+    font-size: .65rem; letter-spacing: .12em; text-transform: uppercase;
+    color: var(--muted); margin-top: .3rem;
+  }
+  .hero-scroll {
+    position: absolute; bottom: 2.5rem; right: 2.5rem;
+    display: flex; align-items: center; gap: .75rem;
+    font-family: 'DM Mono', monospace; font-size: .6rem;
+    letter-spacing: .15em; text-transform: uppercase; color: var(--muted);
+    writing-mode: vertical-rl;
+    animation: fadeIn 1s 1.1s both;
+  }
+  .scroll-line {
+    width: 1px; height: 48px;
+    background: linear-gradient(to bottom, var(--accent), transparent);
+    animation: growLine 1.5s 1.3s ease both;
+  }
+  @keyframes growLine { from { height: 0; } to { height: 48px; } }
+
+  /* ─── MARQUEE ─── */
+  .marquee-wrap {
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    overflow: hidden; padding: 1rem 0;
+    background: var(--bg2);
+  }
+  .marquee-track {
+    display: flex; gap: 3rem;
+    white-space: nowrap;
+    animation: marquee 28s linear infinite;
+  }
+  .marquee-item {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.05rem; font-weight: 300; font-style: italic;
+    color: var(--muted); letter-spacing: .06em; flex-shrink: 0;
+    display: flex; align-items: center; gap: 1.5rem;
+  }
+  .marquee-dot { width: 4px; height: 4px; border-radius: 50%; background: var(--accent); }
+  @keyframes marquee { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
+
+  /* ─── SECTIONS ─── */
+  section { padding: clamp(4rem, 10vw, 9rem) clamp(1.5rem, 5vw, 4rem); }
+  .section-label {
+    font-family: 'DM Mono', monospace;
+    font-size: .65rem; letter-spacing: .22em; text-transform: uppercase;
+    color: var(--accent); margin-bottom: 1rem;
+    display: flex; align-items: center; gap: .75rem;
+  }
+  .section-label::before { content: ''; width: 24px; height: 1px; background: var(--accent); }
+  .section-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(2.2rem, 4.5vw, 3.8rem);
+    font-weight: 300; line-height: 1.1;
+  }
+
+  /* ─── ABOUT ─── */
+  #about { background: var(--bg); }
+  .about-grid {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: clamp(3rem, 6vw, 7rem);
+    align-items: center;
+    max-width: 1300px; margin: 0 auto;
+  }
+  .about-visual {
+    position: relative; aspect-ratio: 4/5;
+    background: var(--bg2);
+    border-radius: 3px; overflow: hidden;
+  }
+  .about-visual-pattern {
+    position: absolute; inset: 0;
+    background: linear-gradient(160deg, var(--bg2), color-mix(in srgb, var(--accent) 12%, var(--bg)));
+    display: flex; align-items: center; justify-content: center;
+  }
+  .about-visual-pattern svg { width: 70%; opacity: .15; }
+  .about-chip {
+    position: absolute; top: 1.5rem; right: -1.5rem;
+    background: var(--accent);
+    color: var(--bg); padding: .6rem 1.2rem;
+    font-family: 'DM Mono', monospace;
+    font-size: .65rem; letter-spacing: .15em; text-transform: uppercase;
+  }
+  .about-right {}
+  .about-right .section-title { margin-bottom: 1.5rem; }
+  .about-desc {
+    color: var(--muted); line-height: 1.85; font-size: .98rem;
+    margin-bottom: 2.5rem;
+  }
+  .about-stats {
+    display: grid; grid-template-columns: repeat(3,1fr);
+    gap: 1.5rem; margin-bottom: 3rem;
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    padding: 2rem 0;
+  }
+  .stat-num {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 2.6rem; font-weight: 300; color: var(--accent);
+    line-height: 1;
+  }
+  .stat-label {
+    font-family: 'DM Mono', monospace;
+    font-size: .62rem; letter-spacing: .12em; text-transform: uppercase;
+    color: var(--muted); margin-top: .5rem;
+  }
+  .about-values { display: flex; flex-wrap: wrap; gap: .6rem; }
+  .value-tag {
+    font-family: 'DM Mono', monospace;
+    font-size: .65rem; letter-spacing: .1em; text-transform: uppercase;
+    padding: .45rem 1rem;
+    border: 1px solid var(--border);
+    color: var(--muted); border-radius: 2px;
+    transition: border-color .2s, color .2s;
+  }
+  .value-tag:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* ─── SERVICES ─── */
+  #services { background: var(--bg2); }
+  .services-header {
+    display: flex; align-items: flex-end; justify-content: space-between;
+    margin-bottom: 4rem; flex-wrap: wrap; gap: 1.5rem;
+    max-width: 1300px; margin-left: auto; margin-right: auto;
+    margin-bottom: 4rem;
+  }
+  .services-header .section-title { max-width: 500px; }
+  .services-desc {
+    max-width: 380px; color: var(--muted);
+    font-size: .95rem; line-height: 1.75;
+  }
+  .services-grid {
+    display: grid; grid-template-columns: repeat(3,1fr);
+    gap: 1.5px;
+    max-width: 1300px; margin: 0 auto;
+    background: var(--border);
+    border: 1px solid var(--border);
+  }
+  .service-card {
+    background: var(--bg2);
+    padding: 2.5rem;
+    transition: background .3s;
+    cursor: default;
+    position: relative; overflow: hidden;
+  }
+  .service-card::before {
+    content: '';
+    position: absolute; bottom: 0; left: 0; right: 0; height: 2px;
+    background: var(--accent);
+    transform: scaleX(0); transform-origin: left;
+    transition: transform .4s var(--ease);
+  }
+  .service-card:hover { background: var(--surface); }
+  .service-card:hover::before { transform: scaleX(1); }
+  .service-num {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 3.5rem; font-weight: 300;
+    color: var(--border); line-height: 1;
+    margin-bottom: 1.5rem;
+    transition: color .3s;
+  }
+  .service-card:hover .service-num { color: var(--accent); }
+  .service-name {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.4rem; font-weight: 400;
+    margin-bottom: 1rem; color: var(--text);
+  }
+  .service-desc { color: var(--muted); font-size: .9rem; line-height: 1.7; margin-bottom: 1.5rem; }
+  .service-features {
+    display: flex; flex-direction: column; gap: .5rem;
+  }
+  .service-feature {
+    font-family: 'DM Mono', monospace;
+    font-size: .62rem; letter-spacing: .1em; text-transform: uppercase;
+    color: var(--muted);
+    display: flex; align-items: center; gap: .6rem;
+  }
+  .service-feature::before { content: '—'; color: var(--accent); }
+
+  /* ─── PROJECTS ─── */
+  #projects { background: var(--bg); }
+  .projects-header {
+    display: flex; align-items: flex-end; justify-content: space-between;
+    margin-bottom: 3.5rem; flex-wrap: wrap; gap: 1rem;
+    max-width: 1300px; margin-left: auto; margin-right: auto; margin-bottom: 3.5rem;
+  }
+  .projects-grid {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 1.5rem;
+    max-width: 1300px; margin: 0 auto;
+  }
+  .project-card {
+    position: relative; border-radius: 3px; overflow: hidden;
+    cursor: pointer; group: true;
+  }
+  .project-card.tall { grid-row: span 2; }
+  .project-thumb {
+    width: 100%; aspect-ratio: 4/3;
+    background: var(--bg2);
+    overflow: hidden;
+    transition: transform .6s var(--ease);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .project-card.tall .project-thumb { aspect-ratio: unset; height: 100%; }
+  .project-thumb-inner {
+    width: 100%; height: 100%;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 5rem; font-weight: 300;
+    color: var(--border);
+    position: relative;
+  }
+  .p1 { background: linear-gradient(135deg, #c8b69a22, #a8976222); }
+  .p2 { background: linear-gradient(135deg, #9aafb822, #7289a022); }
+  .p3 { background: linear-gradient(135deg, #b9a8c822, #9a7ab022); }
+  .p4 { background: linear-gradient(135deg, #a8b8a022, #7a9a7022); }
+  .project-card:hover .project-thumb { transform: scale(1.04); }
+  .project-info {
+    padding: 1.5rem 0 .5rem;
+  }
+  .project-category {
+    font-family: 'DM Mono', monospace;
+    font-size: .6rem; letter-spacing: .16em; text-transform: uppercase;
+    color: var(--accent); margin-bottom: .5rem;
+  }
+  .project-name {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.35rem; font-weight: 400;
+    color: var(--text); margin-bottom: .4rem;
+  }
+  .project-meta {
+    font-family: 'DM Mono', monospace;
+    font-size: .62rem; letter-spacing: .1em;
+    color: var(--muted);
+  }
+  .project-overlay {
+    position: absolute; inset: 0;
+    background: linear-gradient(to top, color-mix(in srgb, var(--text) 70%, transparent) 0%, transparent 60%);
+    opacity: 0; transition: opacity .4s;
+    display: flex; align-items: flex-end; padding: 1.5rem;
+  }
+  .project-card:hover .project-overlay { opacity: 1; }
+  .project-overlay-text {
+    font-family: 'DM Mono', monospace;
+    font-size: .65rem; letter-spacing: .15em; text-transform: uppercase;
+    color: #fff; display: flex; align-items: center; gap: .5rem;
+  }
+  .arrow-icon { width: 14px; height: 14px; stroke: #fff; fill: none; }
+
+  /* ─── PROCESS ─── */
+  #process { background: var(--bg2); }
+  .process-wrap { max-width: 1300px; margin: 0 auto; }
+  .process-grid {
+    display: grid; grid-template-columns: repeat(4,1fr);
+    gap: 0;
+    margin-top: 4rem;
+    position: relative;
+  }
+  .process-grid::before {
+    content: '';
+    position: absolute; top: 32px; left: 10%; right: 10%; height: 1px;
+    background: var(--border);
+    z-index: 0;
+  }
+  .process-step {
+    padding: 0 2rem 0 0;
+    position: relative; z-index: 1;
+  }
+  .step-num {
+    width: 64px; height: 64px; border-radius: 50%;
+    border: 1px solid var(--border);
+    background: var(--bg2);
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.4rem; font-weight: 300; color: var(--accent);
+    margin-bottom: 1.5rem;
+    transition: background .3s, border-color .3s;
+  }
+  .process-step:hover .step-num {
+    background: var(--accent); color: var(--bg);
+    border-color: var(--accent);
+  }
+  .step-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.2rem; font-weight: 400;
+    margin-bottom: .75rem;
+  }
+  .step-desc { color: var(--muted); font-size: .88rem; line-height: 1.7; }
+
+  /* ─── TESTIMONIALS ─── */
+  #testimonials { background: var(--bg); }
+  .testimonials-wrap { max-width: 1300px; margin: 0 auto; }
+  .testimonials-grid {
+    display: grid; grid-template-columns: repeat(3,1fr);
+    gap: 1.5rem; margin-top: 4rem;
+  }
+  .testimonial-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    padding: 2.5rem; border-radius: 3px;
+    transition: border-color .3s, transform .3s;
+  }
+  .testimonial-card:hover { border-color: var(--accent); transform: translateY(-4px); }
+  .quote-mark {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 5rem; line-height: .7;
+    color: var(--accent); margin-bottom: 1.25rem;
+    opacity: .4;
+  }
+  .testimonial-text {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.1rem; font-style: italic;
+    line-height: 1.75; color: var(--text);
+    margin-bottom: 2rem;
+  }
+  .testimonial-author {
+    display: flex; align-items: center; gap: 1rem;
+  }
+  .author-avatar {
+    width: 42px; height: 42px; border-radius: 50%;
+    background: var(--accent);
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1rem; color: var(--bg); flex-shrink: 0;
+  }
+  .author-name {
+    font-weight: 500; font-size: .9rem;
+  }
+  .author-role {
+    font-family: 'DM Mono', monospace;
+    font-size: .6rem; letter-spacing: .1em; text-transform: uppercase;
+    color: var(--muted); margin-top: .25rem;
+  }
+
+  /* ─── CTA ─── */
+  #contact {
+    background: var(--accent2);
+    color: #f0ece4;
+    position: relative; overflow: hidden;
+  }
+  [data-theme="dark"] #contact { background: var(--surface); }
+  .cta-wrap {
+    max-width: 800px; margin: 0 auto; text-align: center;
+    position: relative; z-index: 2;
+  }
+  .cta-label {
+    font-family: 'DM Mono', monospace;
+    font-size: .65rem; letter-spacing: .22em; text-transform: uppercase;
+    color: var(--accent); margin-bottom: 1.5rem;
+    display: flex; align-items: center; justify-content: center; gap: .75rem;
+  }
+  .cta-label::before, .cta-label::after {
+    content: ''; flex: 1; max-width: 40px; height: 1px; background: var(--accent);
+  }
+  .cta-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(2.5rem, 5vw, 4.5rem);
+    font-weight: 300; line-height: 1.1;
+    color: #f0ece4;
+    margin-bottom: 1.5rem;
+  }
+  [data-theme="dark"] .cta-title { color: var(--text); }
+  .cta-sub {
+    color: #a09a91; font-size: .98rem; line-height: 1.75;
+    margin-bottom: 3rem;
+  }
+  .cta-actions { display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; }
+  .cta-primary {
+    display: inline-flex; align-items: center; gap: .6rem;
+    background: var(--accent); color: #1a1814;
+    padding: 1rem 2.5rem; border-radius: 2px;
+    font-family: 'DM Mono', monospace;
+    font-size: .72rem; letter-spacing: .15em; text-transform: uppercase;
+    transition: opacity .2s, transform .2s;
+  }
+  .cta-primary:hover { opacity: .88; transform: translateY(-2px); }
+  .cta-secondary {
+    display: inline-flex; align-items: center; gap: .6rem;
+    border: 1px solid #3a3530; color: #a09a91;
+    padding: 1rem 2.5rem; border-radius: 2px;
+    font-family: 'DM Mono', monospace;
+    font-size: .72rem; letter-spacing: .15em; text-transform: uppercase;
+    transition: border-color .2s, color .2s, transform .2s;
+  }
+  .cta-secondary:hover { border-color: var(--accent); color: var(--accent); transform: translateY(-2px); }
+  .cta-bg-text {
+    position: absolute; bottom: -2rem; left: 50%; transform: translateX(-50%);
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(8rem, 20vw, 18rem); font-weight: 300;
+    color: transparent;
+    -webkit-text-stroke: 1px color-mix(in srgb, var(--accent) 15%, transparent);
+    white-space: nowrap; line-height: 1;
+    user-select: none; pointer-events: none;
+  }
+  .contact-form-wrap {
+    margin-top: 3.5rem;
+    background: color-mix(in srgb, var(--accent) 5%, var(--accent2));
+    border: 1px solid #2e2b25;
+    border-radius: 4px; padding: 2.5rem;
+    text-align: left;
+  }
+  [data-theme="dark"] .contact-form-wrap { background: var(--bg2); border-color: var(--border); }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; }
+  .form-field { display: flex; flex-direction: column; gap: .5rem; }
+  .form-field.full { grid-column: 1/-1; }
+  .form-field label {
+    font-family: 'DM Mono', monospace;
+    font-size: .62rem; letter-spacing: .15em; text-transform: uppercase;
+    color: #7a7570;
+  }
+  .form-field input, .form-field textarea, .form-field select {
+    background: color-mix(in srgb, var(--accent) 3%, var(--accent2));
+    border: 1px solid #2e2b25;
+    color: #f0ece4;
+    padding: .85rem 1rem; border-radius: 2px;
+    font-family: 'Outfit', sans-serif; font-size: .92rem;
+    outline: none;
+    transition: border-color .2s;
+    width: 100%;
+  }
+  [data-theme="dark"] .form-field input,
+  [data-theme="dark"] .form-field textarea,
+  [data-theme="dark"] .form-field select {
+    background: var(--bg); border-color: var(--border); color: var(--text);
+  }
+  .form-field input:focus, .form-field textarea:focus, .form-field select:focus {
+    border-color: var(--accent);
+  }
+  .form-field textarea { min-height: 120px; resize: vertical; }
+  .form-field select option { background: #1a1814; }
+  .form-submit {
+    margin-top: 1.5rem; display: flex; justify-content: center;
+  }
+
+  /* ─── FOOTER ─── */
+  footer {
+    background: var(--bg2);
+    border-top: 1px solid var(--border);
+    padding: 3rem clamp(1.5rem, 5vw, 4rem);
+  }
+  .footer-inner {
+    display: grid; grid-template-columns: 1.5fr 1fr 1fr 1fr;
+    gap: 3rem; max-width: 1300px; margin: 0 auto;
+  }
+  .footer-logo {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.5rem; font-weight: 600; letter-spacing: .12em;
+    margin-bottom: 1rem;
+  }
+  .footer-logo span { color: var(--accent); }
+  .footer-tagline { color: var(--muted); font-size: .88rem; line-height: 1.7; margin-bottom: 1.5rem; }
+  .footer-social { display: flex; gap: .75rem; }
+  .social-btn {
+    width: 36px; height: 36px; border-radius: 50%;
+    border: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    color: var(--muted);
+    font-family: 'DM Mono', monospace; font-size: .65rem;
+    transition: border-color .2s, color .2s;
+  }
+  .social-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .footer-col-title {
+    font-family: 'DM Mono', monospace;
+    font-size: .62rem; letter-spacing: .16em; text-transform: uppercase;
+    color: var(--text); margin-bottom: 1.25rem;
+  }
+  .footer-links { display: flex; flex-direction: column; gap: .75rem; }
+  .footer-links a {
+    color: var(--muted); font-size: .9rem;
+    transition: color .2s;
+  }
+  .footer-links a:hover { color: var(--accent); }
+  .footer-bottom {
+    border-top: 1px solid var(--border);
+    padding-top: 2rem; margin-top: 3rem;
+    display: flex; align-items: center; justify-content: space-between;
+    flex-wrap: wrap; gap: 1rem;
+    max-width: 1300px; margin-left: auto; margin-right: auto;
+  }
+  .footer-copy {
+    font-family: 'DM Mono', monospace;
+    font-size: .6rem; letter-spacing: .1em; color: var(--muted);
+  }
+
+  /* ─── ANIMATIONS ─── */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(24px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+  }
+  .reveal {
+    opacity: 0; transform: translateY(32px);
+    transition: opacity .8s var(--ease-out), transform .8s var(--ease-out);
+  }
+  .reveal.visible { opacity: 1; transform: translateY(0); }
+  .reveal-delay-1 { transition-delay: .1s; }
+  .reveal-delay-2 { transition-delay: .2s; }
+  .reveal-delay-3 { transition-delay: .3s; }
+  .reveal-delay-4 { transition-delay: .4s; }
+
+  /* ─── MOBILE NAV ─── */
+  .mobile-nav {
+    position: fixed; inset: 0; z-index: 99;
+    background: var(--bg);
+    transform: translateX(100%);
+    transition: transform .4s var(--ease);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 2.5rem;
+    padding: 2rem;
+  }
+  .mobile-nav.open { transform: translateX(0); }
+  .mobile-nav a {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 2.2rem; font-weight: 300;
+    color: var(--text);
+  }
+
+  /* ─── RESPONSIVE ─── */
+  @media (max-width: 1024px) {
+    #home { grid-template-columns: 1fr; }
+    .hero-right { display: none; }
+    .about-grid { grid-template-columns: 1fr; }
+    .about-visual { aspect-ratio: 16/7; }
+    .about-chip { right: 1rem; }
+    .services-grid { grid-template-columns: 1fr 1fr; }
+    .projects-grid { grid-template-columns: 1fr; }
+    .project-card.tall { grid-row: auto; }
+    .process-grid { grid-template-columns: 1fr 1fr; gap: 3rem; }
+    .process-grid::before { display: none; }
+    .testimonials-grid { grid-template-columns: 1fr 1fr; }
+    .footer-inner { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 768px) {
+    .nav-links, .nav-cta { display: none; }
+    .burger { display: flex; }
+    .services-grid { grid-template-columns: 1fr; }
+    .form-grid { grid-template-columns: 1fr; }
+    .form-field.full { grid-column: 1; }
+    .testimonials-grid { grid-template-columns: 1fr; }
+    .about-stats { grid-template-columns: repeat(3,1fr); }
+    .process-grid { grid-template-columns: 1fr; }
+    .footer-inner { grid-template-columns: 1fr 1fr; }
+    .hero-title { font-size: clamp(2.4rem,10vw,3.5rem); }
+  }
+  @media (max-width: 480px) {
+    .about-stats { grid-template-columns: 1fr 1fr; }
+    .footer-inner { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ─── MOBILE NAV ─── -->
+<div class="mobile-nav" id="mobileNav">
+  <a href="#home" onclick="closeMobileNav()">Home</a>
+  <a href="#about" onclick="closeMobileNav()">About</a>
+  <a href="#services" onclick="closeMobileNav()">Services</a>
+  <a href="#projects" onclick="closeMobileNav()">Projects</a>
+  <a href="#process" onclick="closeMobileNav()">Process</a>
+  <a href="#contact" onclick="closeMobileNav()">Contact</a>
+</div>
+
+<!-- ─── NAV ─── -->
+<nav id="mainNav">
+  <a href="#home" class="nav-logo">FOR<span>M</span>A</a>
+  <ul class="nav-links">
+    <li><a href="#home" class="active">Home</a></li>
+    <li><a href="#about">About</a></li>
+    <li><a href="#services">Services</a></li>
+    <li><a href="#projects">Projects</a></li>
+    <li><a href="#process">Process</a></li>
+    <li><a href="#contact">Contact</a></li>
+  </ul>
+  <div class="nav-right">
+    <button class="theme-toggle" id="themeToggle" aria-label="Toggle theme"></button>
+    <a href="#contact" class="nav-cta">Get in Touch</a>
+    <button class="burger" id="burgerBtn" aria-label="Menu">
+      <span></span><span></span><span></span>
+    </button>
+  </div>
+</nav>
+
+<!-- ─── HERO ─── -->
+<section id="home">
+  <div class="hero-left">
+    <div class="hero-tag">Est. 2009 — Shaping Space</div>
+    <h1 class="hero-title">
+      Architecture<br>for the <em>Human</em><br>Experience
+    </h1>
+    <p class="hero-sub">
+      We design buildings and spaces that stand at the intersection of beauty, function, and culture — tailored for people who demand the extraordinary.
+    </p>
+    <div class="hero-actions">
+      <a href="#projects" class="btn-primary">
+        View Our Work
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 7h10M7 2l5 5-5 5"/></svg>
+      </a>
+      <a href="#about" class="btn-outline">Our Story</a>
+    </div>
+  </div>
+  <div class="hero-right">
+    <div class="hero-img-wrap">
+      <div class="hero-pattern">
+        <svg viewBox="0 0 400 400" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <!-- Architectural line drawing -->
+          <rect x="60" y="80" width="280" height="240" stroke="#c8a96e" stroke-width="1"/>
+          <rect x="80" y="100" width="240" height="200" stroke="#c8a96e" stroke-width=".5"/>
+          <line x1="60" y1="80" x2="40" y2="60" stroke="#c8a96e" stroke-width=".75"/>
+          <line x1="340" y1="80" x2="360" y2="60" stroke="#c8a96e" stroke-width=".75"/>
+          <line x1="40" y1="60" x2="360" y2="60" stroke="#c8a96e" stroke-width=".75"/>
+          <line x1="60" y1="320" x2="40" y2="340" stroke="#c8a96e" stroke-width=".75"/>
+          <line x1="340" y1="320" x2="360" y2="340" stroke="#c8a96e" stroke-width=".75"/>
+          <line x1="40" y1="340" x2="360" y2="340" stroke="#c8a96e" stroke-width=".75"/>
+          <rect x="140" y="240" width="80" height="80" stroke="#c8a96e" stroke-width=".75"/>
+          <rect x="90" y="120" width="60" height="80" stroke="#c8a96e" stroke-width=".5"/>
+          <rect x="170" y="120" width="60" height="80" stroke="#c8a96e" stroke-width=".5"/>
+          <rect x="250" y="120" width="60" height="80" stroke="#c8a96e" stroke-width=".5"/>
+          <line x1="200" y1="80" x2="200" y2="60" stroke="#c8a96e" stroke-width=".5"/>
+          <circle cx="200" cy="55" r="4" stroke="#c8a96e" stroke-width=".75"/>
+          <line x1="60" y1="200" x2="340" y2="200" stroke="#c8a96e" stroke-width=".3" stroke-dasharray="4 4"/>
+        </svg>
+      </div>
+    </div>
+    <div class="hero-badge">
+      <div class="hero-badge-num">320+</div>
+      <div class="hero-badge-label">Projects Completed</div>
+    </div>
+    <div class="hero-scroll">
+      <div class="scroll-line"></div>
+      Scroll
+    </div>
+  </div>
+</section>
+
+<!-- ─── MARQUEE ─── -->
+<div class="marquee-wrap">
+  <div class="marquee-track">
+    <span class="marquee-item">Residential Design<span class="marquee-dot"></span></span>
+    <span class="marquee-item">Commercial Architecture<span class="marquee-dot"></span></span>
+    <span class="marquee-item">Interior Planning<span class="marquee-dot"></span></span>
+    <span class="marquee-item">Urban Development<span class="marquee-dot"></span></span>
+    <span class="marquee-item">Sustainable Building<span class="marquee-dot"></span></span>
+    <span class="marquee-item">Cultural Spaces<span class="marquee-dot"></span></span>
+    <span class="marquee-item">Hospitality Design<span class="marquee-dot"></span></span>
+    <span class="marquee-item">Landscape Architecture<span class="marquee-dot"></span></span>
+    <!-- duplicate for seamless loop -->
+    <span class="marquee-item">Residential Design<span class="marquee-dot"></span></span>
+    <span class="marquee-item">Commercial Architecture<span class="marquee-dot"></span></span>
+    <span class="marquee-item">Interior Planning<span class="marquee-dot"></span></span>
+    <span class="marquee-item">Urban Development<span class="marquee-dot"></span></span>
+    <span class="marquee-item">Sustainable Building<span class="marquee-dot"></span></span>
+    <span class="marquee-item">Cultural Spaces<span class="marquee-dot"></span></span>
+    <span class="marquee-item">Hospitality Design<span class="marquee-dot"></span></span>
+    <span class="marquee-item">Landscape Architecture<span class="marquee-dot"></span></span>
+  </div>
+</div>
+
+<!-- ─── ABOUT ─── -->
+<section id="about">
+  <div class="about-grid">
+    <div class="about-visual reveal">
+      <div class="about-visual-pattern">
+        <svg viewBox="0 0 300 400" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect x="40" y="60" width="220" height="300" stroke="#c8a96e" stroke-width="1.5"/>
+          <rect x="60" y="80" width="180" height="260" stroke="#c8a96e" stroke-width=".5"/>
+          <line x1="40" y1="200" x2="260" y2="200" stroke="#c8a96e" stroke-width=".5" stroke-dasharray="6 4"/>
+          <line x1="150" y1="60" x2="150" y2="360" stroke="#c8a96e" stroke-width=".5" stroke-dasharray="6 4"/>
+          <rect x="90" y="100" width="50" height="70" stroke="#c8a96e" stroke-width=".75"/>
+          <rect x="160" y="100" width="50" height="70" stroke="#c8a96e" stroke-width=".75"/>
+          <rect x="105" y="240" width="90" height="100" stroke="#c8a96e" stroke-width=".75"/>
+          <circle cx="150" cy="55" r="6" stroke="#c8a96e" stroke-width="1"/>
+          <line x1="150" y1="49" x2="150" y2="20" stroke="#c8a96e" stroke-width="1"/>
+          <line x1="130" y1="20" x2="170" y2="20" stroke="#c8a96e" stroke-width="1"/>
+        </svg>
+      </div>
+      <div class="about-chip">Founded 2009</div>
+    </div>
+
+    <div class="about-right">
+      <div class="section-label reveal">About Forma</div>
+      <h2 class="section-title reveal reveal-delay-1">
+        We Build Stories<br>In Concrete & Light
+      </h2>
+      <p class="about-desc reveal reveal-delay-2">
+        FORMA is an award-winning architecture and design studio based in New York, with projects spanning four continents. We believe that great architecture isn't just about structure — it's about the emotions a space evokes, the culture it reflects, and the lives it shapes.
+      </p>
+      <p class="about-desc reveal reveal-delay-2" style="margin-top:-1.5rem">
+        Every project we take on is a collaboration — between our team of 40+ architects and designers, our clients, and the communities we build within.
+      </p>
+      <div class="about-stats reveal reveal-delay-3">
+        <div>
+          <div class="stat-num">16</div>
+          <div class="stat-label">Years Active</div>
+        </div>
+        <div>
+          <div class="stat-num">320+</div>
+          <div class="stat-label">Projects Built</div>
+        </div>
+        <div>
+          <div class="stat-num">28</div>
+          <div class="stat-label">Design Awards</div>
+        </div>
+      </div>
+      <div class="about-values reveal reveal-delay-4">
+        <span class="value-tag">Sustainability</span>
+        <span class="value-tag">Innovation</span>
+        <span class="value-tag">Human-Centered</span>
+        <span class="value-tag">Craft</span>
+        <span class="value-tag">Context-Aware</span>
+        <span class="value-tag">Timeless</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── SERVICES ─── -->
+<section id="services">
+  <div class="services-header reveal">
+    <div>
+      <div class="section-label">What We Do</div>
+      <h2 class="section-title">Our Services</h2>
+    </div>
+    <p class="services-desc">
+      From concept sketch to final key handover, we manage every phase of the design and build process with meticulous care.
+    </p>
+  </div>
+
+  <div class="services-grid">
+    <div class="service-card reveal">
+      <div class="service-num">01</div>
+      <div class="service-name">Architectural Design</div>
+      <p class="service-desc">Full-scope architectural services from feasibility and concept development through technical documentation and construction administration.</p>
+      <div class="service-features">
+        <span class="service-feature">Concept Development</span>
+        <span class="service-feature">Schematic Design</span>
+        <span class="service-feature">Construction Documents</span>
+        <span class="service-feature">Site Supervision</span>
+      </div>
+    </div>
+    <div class="service-card reveal reveal-delay-1">
+      <div class="service-num">02</div>
+      <div class="service-name">Interior Architecture</div>
+      <p class="service-desc">Crafting interiors that are both deeply functional and visually cohesive — spaces where material, light, and form converge.</p>
+      <div class="service-features">
+        <span class="service-feature">Space Planning</span>
+        <span class="service-feature">Material Selection</span>
+        <span class="service-feature">Lighting Design</span>
+        <span class="service-feature">FF&amp;E Coordination</span>
+      </div>
+    </div>
+    <div class="service-card reveal reveal-delay-2">
+      <div class="service-num">03</div>
+      <div class="service-name">Urban Planning</div>
+      <p class="service-desc">We think beyond the building envelope — designing master plans and public spaces that revitalise neighbourhoods and strengthen communities.</p>
+      <div class="service-features">
+        <span class="service-feature">Master Planning</span>
+        <span class="service-feature">Mixed-Use Development</span>
+        <span class="service-feature">Public Realm Design</span>
+        <span class="service-feature">Zoning Consultation</span>
+      </div>
+    </div>
+    <div class="service-card reveal">
+      <div class="service-num">04</div>
+      <div class="service-name">Sustainable Design</div>
+      <p class="service-desc">Net-zero targets, passive design strategies, and biophilic principles — sustainability is not an add-on, it's embedded in our process.</p>
+      <div class="service-features">
+        <span class="service-feature">LEED Certification</span>
+        <span class="service-feature">Passive Systems</span>
+        <span class="service-feature">Material Lifecycle</span>
+        <span class="service-feature">Energy Modelling</span>
+      </div>
+    </div>
+    <div class="service-card reveal reveal-delay-1">
+      <div class="service-num">05</div>
+      <div class="service-name">Heritage Restoration</div>
+      <p class="service-desc">Breathing new life into historic structures while respecting their past — adaptive reuse and sensitive restoration for the built heritage.</p>
+      <div class="service-features">
+        <span class="service-feature">Condition Assessment</span>
+        <span class="service-feature">Historic Research</span>
+        <span class="service-feature">Adaptive Reuse</span>
+        <span class="service-feature">Conservation Work</span>
+      </div>
+    </div>
+    <div class="service-card reveal reveal-delay-2">
+      <div class="service-num">06</div>
+      <div class="service-name">Project Management</div>
+      <p class="service-desc">End-to-end project delivery — schedule control, budget management, contractor coordination, and quality assurance at every stage.</p>
+      <div class="service-features">
+        <span class="service-feature">Programme Management</span>
+        <span class="service-feature">Cost Control</span>
+        <span class="service-feature">Contractor Liaison</span>
+        <span class="service-feature">Quality Assurance</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── PROJECTS ─── -->
+<section id="projects">
+  <div class="projects-header reveal">
+    <div>
+      <div class="section-label">Selected Work</div>
+      <h2 class="section-title">Featured Projects</h2>
+    </div>
+    <a href="#contact" class="btn-outline">View All Work</a>
+  </div>
+
+  <div class="projects-grid">
+    <div class="project-card tall reveal">
+      <div class="project-thumb p1" style="height:100%; min-height:480px;">
+        <div class="project-thumb-inner">
+          <svg viewBox="0 0 200 300" width="100" height="150" fill="none" stroke="#c8a96e" stroke-width=".8" opacity=".4">
+            <rect x="30" y="60" width="140" height="220"/>
+            <rect x="45" y="80" width="40" height="55"/>
+            <rect x="115" y="80" width="40" height="55"/>
+            <rect x="75" y="200" width="50" height="80"/>
+            <line x1="30" y1="60" x2="20" y2="45"/><line x1="170" y1="60" x2="180" y2="45"/>
+            <line x1="20" y1="45" x2="180" y2="45"/>
+          </svg>
+        </div>
+      </div>
+      <div class="project-overlay">
+        <span class="project-overlay-text">View Project <svg class="arrow-icon" viewBox="0 0 14 14"><path d="M2 7h10M7 2l5 5-5 5" stroke-width="1.5"/></svg></span>
+      </div>
+      <div class="project-info">
+        <div class="project-category">Residential · New York</div>
+        <div class="project-name">The Halcyon Residences</div>
+        <div class="project-meta">2024 · 48,000 sq ft</div>
+      </div>
+    </div>
+
+    <div class="project-card reveal reveal-delay-1">
+      <div class="project-thumb p2" style="min-height: 200px;">
+        <div class="project-thumb-inner">
+          <svg viewBox="0 0 200 140" width="100" height="70" fill="none" stroke="#7289a0" stroke-width=".8" opacity=".5">
+            <rect x="20" y="20" width="160" height="100"/>
+            <rect x="30" y="30" width="60" height="80"/>
+            <rect x="110" y="30" width="60" height="80"/>
+            <line x1="90" y1="20" x2="90" y2="120"/>
+            <rect x="40" y="50" width="30" height="30"/>
+            <rect x="130" y="50" width="30" height="30"/>
+          </svg>
+        </div>
+      </div>
+      <div class="project-overlay">
+        <span class="project-overlay-text">View Project <svg class="arrow-icon" viewBox="0 0 14 14"><path d="M2 7h10M7 2l5 5-5 5" stroke-width="1.5"/></svg></span>
+      </div>
+      <div class="project-info">
+        <div class="project-category">Commercial · Chicago</div>
+        <div class="project-name">Meridian Office Tower</div>
+        <div class="project-meta">2023 · 220,000 sq ft</div>
+      </div>
+    </div>
+
+    <div class="project-card reveal reveal-delay-2">
+      <div class="project-thumb p3" style="min-height: 200px;">
+        <div class="project-thumb-inner">
+          <svg viewBox="0 0 200 140" width="100" height="70" fill="none" stroke="#9a7ab0" stroke-width=".8" opacity=".5">
+            <ellipse cx="100" cy="70" rx="80" ry="50"/>
+            <ellipse cx="100" cy="70" rx="60" ry="35"/>
+            <rect x="85" y="20" width="30" height="100"/>
+            <rect x="20" y="55" width="160" height="30"/>
+          </svg>
+        </div>
+      </div>
+      <div class="project-overlay">
+        <span class="project-overlay-text">View Project <svg class="arrow-icon" viewBox="0 0 14 14"><path d="M2 7h10M7 2l5 5-5 5" stroke-width="1.5"/></svg></span>
+      </div>
+      <div class="project-info">
+        <div class="project-category">Cultural · London</div>
+        <div class="project-name">Cirque Arts Centre</div>
+        <div class="project-meta">2022 · 85,000 sq ft</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── PROCESS ─── -->
+<section id="process">
+  <div class="process-wrap">
+    <div class="reveal" style="max-width:700px">
+      <div class="section-label">How We Work</div>
+      <h2 class="section-title">A Process Built<br>on Collaboration</h2>
+    </div>
+    <div class="process-grid">
+      <div class="process-step reveal">
+        <div class="step-num">01</div>
+        <div class="step-title">Discovery</div>
+        <p class="step-desc">We begin every project by listening. Deep client briefings, site analysis, and cultural research define the DNA of the project before a single line is drawn.</p>
+      </div>
+      <div class="process-step reveal reveal-delay-1">
+        <div class="step-num">02</div>
+        <div class="step-title">Concept</div>
+        <p class="step-desc">Ideas take form — from rough sketches to refined concept models. We explore multiple directions before converging on a vision that is bold, resolved, and uniquely yours.</p>
+      </div>
+      <div class="process-step reveal reveal-delay-2">
+        <div class="step-num">03</div>
+        <div class="step-title">Development</div>
+        <p class="step-desc">The concept is refined into a buildable design. We coordinate structural, MEP, and landscape disciplines into a seamless technical package.</p>
+      </div>
+      <div class="process-step reveal reveal-delay-3">
+        <div class="step-num">04</div>
+        <div class="step-title">Delivery</div>
+        <p class="step-desc">We stay on site through construction — ensuring that the built reality matches the design intent in every detail, from the first pour of concrete to the final polish.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── TESTIMONIALS ─── -->
+<section id="testimonials">
+  <div class="testimonials-wrap">
+    <div class="reveal" style="text-align:center; max-width:600px; margin: 0 auto">
+      <div class="section-label" style="justify-content:center">Client Words</div>
+      <h2 class="section-title">What Our Clients Say</h2>
+    </div>
+    <div class="testimonials-grid">
+      <div class="testimonial-card reveal">
+        <div class="quote-mark">&ldquo;</div>
+        <p class="testimonial-text">FORMA didn't just design our headquarters — they completely transformed how our team inhabits and feels about their workplace. The attention to light and flow is extraordinary.</p>
+        <div class="testimonial-author">
+          <div class="author-avatar">MK</div>
+          <div>
+            <div class="author-name">Marcus Klein</div>
+            <div class="author-role">CEO, Vektor Industries</div>
+          </div>
+        </div>
+      </div>
+      <div class="testimonial-card reveal reveal-delay-1">
+        <div class="quote-mark">&ldquo;</div>
+        <p class="testimonial-text">Working with FORMA was unlike any creative partnership we've experienced. They listened first, then pushed our brief far beyond what we imagined possible. The result speaks for itself.</p>
+        <div class="testimonial-author">
+          <div class="author-avatar">SR</div>
+          <div>
+            <div class="author-name">Sofia Reyes</div>
+            <div class="author-role">Director, Cirque Arts Foundation</div>
+          </div>
+        </div>
+      </div>
+      <div class="testimonial-card reveal reveal-delay-2">
+        <div class="quote-mark">&ldquo;</div>
+        <p class="testimonial-text">The Halcyon project came in on budget, on time, and exceeded every expectation we set at the start. Their site team was impeccable. We won't work with anyone else.</p>
+        <div class="testimonial-author">
+          <div class="author-avatar">JP</div>
+          <div>
+            <div class="author-name">James Petrov</div>
+            <div class="author-role">Partner, Harlow Development Group</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── CONTACT / CTA ─── -->
+<section id="contact">
+  <div class="cta-wrap">
+    <div class="cta-label reveal">Start a Conversation</div>
+    <h2 class="cta-title reveal reveal-delay-1">Ready to Build<br>Something Remarkable?</h2>
+    <p class="cta-sub reveal reveal-delay-2">Tell us about your project. We take on a limited number of engagements each year to ensure every client receives our full attention.</p>
+
+    <div class="contact-form-wrap reveal reveal-delay-2">
+      <div class="form-grid">
+        <div class="form-field">
+          <label for="fname">First Name</label>
+          <input type="text" id="fname" placeholder="Marcus"/>
+        </div>
+        <div class="form-field">
+          <label for="lname">Last Name</label>
+          <input type="text" id="lname" placeholder="Klein"/>
+        </div>
+        <div class="form-field">
+          <label for="email">Email Address</label>
+          <input type="email" id="email" placeholder="marcus@company.com"/>
+        </div>
+        <div class="form-field">
+          <label for="phone">Phone (optional)</label>
+          <input type="tel" id="phone" placeholder="+1 212 000 0000"/>
+        </div>
+        <div class="form-field full">
+          <label for="service">Service of Interest</label>
+          <select id="service">
+            <option value="">Select a service…</option>
+            <option>Architectural Design</option>
+            <option>Interior Architecture</option>
+            <option>Urban Planning</option>
+            <option>Sustainable Design</option>
+            <option>Heritage Restoration</option>
+            <option>Project Management</option>
+          </select>
+        </div>
+        <div class="form-field full">
+          <label for="message">Tell Us About Your Project</label>
+          <textarea id="message" placeholder="Describe your project, timeline, and budget range…"></textarea>
+        </div>
+      </div>
+      <div class="form-submit">
+        <button class="cta-primary" type="button">
+          Send Enquiry
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 7h10M7 2l5 5-5 5"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+  <div class="cta-bg-text" aria-hidden="true">FORMA</div>
+</section>
+
+<!-- ─── FOOTER ─── -->
+<footer>
+  <div class="footer-inner">
+    <div>
+      <div class="footer-logo">FOR<span>M</span>A</div>
+      <p class="footer-tagline">Architecture and design studio creating spaces that shape culture and elevate human experience.</p>
+      <div class="footer-social">
+        <a href="#" class="social-btn" aria-label="Instagram">Ig</a>
+        <a href="#" class="social-btn" aria-label="LinkedIn">Li</a>
+        <a href="#" class="social-btn" aria-label="Pinterest">Pi</a>
+        <a href="#" class="social-btn" aria-label="Twitter">Tw</a>
+      </div>
+    </div>
+    <div>
+      <div class="footer-col-title">Navigate</div>
+      <ul class="footer-links">
+        <li><a href="#home">Home</a></li>
+        <li><a href="#about">About Us</a></li>
+        <li><a href="#services">Services</a></li>
+        <li><a href="#projects">Projects</a></li>
+        <li><a href="#process">Process</a></li>
+        <li><a href="#contact">Contact</a></li>
+      </ul>
+    </div>
+    <div>
+      <div class="footer-col-title">Services</div>
+      <ul class="footer-links">
+        <li><a href="#services">Architectural Design</a></li>
+        <li><a href="#services">Interior Architecture</a></li>
+        <li><a href="#services">Urban Planning</a></li>
+        <li><a href="#services">Sustainable Design</a></li>
+        <li><a href="#services">Heritage Restoration</a></li>
+      </ul>
+    </div>
+    <div>
+      <div class="footer-col-title">Contact</div>
+      <ul class="footer-links">
+        <li><a href="mailto:hello@forma.studio">hello@forma.studio</a></li>
+        <li><a href="tel:+12120000000">+1 (212) 000-0000</a></li>
+        <li style="color:var(--muted); font-size:.88rem; line-height:1.6; margin-top:.5rem">
+          140 West 57th Street<br>New York, NY 10019<br>United States
+        </li>
+      </ul>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <span class="footer-copy">© 2026 FORMA Architecture Studio. All rights reserved.</span>
+    <span class="footer-copy">Privacy Policy · Terms of Use</span>
+  </div>
+</footer>
+
+<script>
+  // ─── THEME TOGGLE ───
+  const html = document.documentElement;
+  const themeBtn = document.getElementById('themeToggle');
+  const saved = localStorage.getItem('forma-theme') || 'light';
+  html.setAttribute('data-theme', saved);
+
+  themeBtn.addEventListener('click', () => {
+    const next = html.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+    html.setAttribute('data-theme', next);
+    localStorage.setItem('forma-theme', next);
+  });
+
+  // ─── NAV SCROLL ───
+  const nav = document.getElementById('mainNav');
+  window.addEventListener('scroll', () => {
+    nav.classList.toggle('scrolled', window.scrollY > 20);
+  }, { passive: true });
+
+  // ─── ACTIVE NAV LINK ───
+  const sections = document.querySelectorAll('section[id]');
+  const navLinks = document.querySelectorAll('.nav-links a');
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        navLinks.forEach(l => l.classList.remove('active'));
+        const active = document.querySelector(`.nav-links a[href="#${e.target.id}"]`);
+        if (active) active.classList.add('active');
+      }
+    });
+  }, { threshold: .3 });
+  sections.forEach(s => observer.observe(s));
+
+  // ─── SCROLL REVEAL ───
+  const revealEls = document.querySelectorAll('.reveal');
+  const revealObs = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (e.isIntersecting) { e.target.classList.add('visible'); revealObs.unobserve(e.target); }
+    });
+  }, { threshold: .12 });
+  revealEls.forEach(el => revealObs.observe(el));
+
+  // ─── MOBILE NAV ───
+  const burgerBtn = document.getElementById('burgerBtn');
+  const mobileNav = document.getElementById('mobileNav');
+  let mobileOpen = false;
+
+  burgerBtn.addEventListener('click', () => {
+    mobileOpen = !mobileOpen;
+    mobileNav.classList.toggle('open', mobileOpen);
+    document.body.style.overflow = mobileOpen ? 'hidden' : '';
+  });
+
+  function closeMobileNav() {
+    mobileOpen = false;
+    mobileNav.classList.remove('open');
+    document.body.style.overflow = '';
+  }
+
+  // ─── FORM SUBMIT (API) ───────────────────────────────────────────────────
+  const API_URL = 'http://localhost:5000/api/contact'; // change to prod URL when deploying
+
+  // Inline error display
+  function showFieldError(fieldId, msg) {
+    const el = document.getElementById(fieldId);
+    if (!el) return;
+    el.style.borderColor = '#c86e6e';
+    let err = el.parentElement.querySelector('.field-error');
+    if (!err) {
+      err = document.createElement('span');
+      err.className = 'field-error';
+      err.style.cssText = 'font-size:.68rem;color:#c86e6e;margin-top:.3rem;display:block;font-family:"DM Mono",monospace;letter-spacing:.08em;';
+      el.parentElement.appendChild(err);
+    }
+    err.textContent = msg;
+  }
+
+  function clearFieldErrors() {
+    document.querySelectorAll('.field-error').forEach(e => e.remove());
+    document.querySelectorAll('.contact-form-wrap input, .contact-form-wrap textarea, .contact-form-wrap select')
+      .forEach(el => el.style.borderColor = '');
+  }
+
+  document.querySelector('.cta-primary').addEventListener('click', async function() {
+    clearFieldErrors();
+
+    const btn = this;
+    const payload = {
+      firstName: document.getElementById('fname').value.trim(),
+      lastName:  document.getElementById('lname').value.trim(),
+      email:     document.getElementById('email').value.trim(),
+      phone:     document.getElementById('phone').value.trim(),
+      service:   document.getElementById('service').value,
+      message:   document.getElementById('message').value.trim(),
+    };
+
+    // Basic client-side check
+    if (!payload.firstName) { showFieldError('fname', 'First name is required.'); return; }
+    if (!payload.lastName)  { showFieldError('lname', 'Last name is required.'); return; }
+    if (!payload.email)     { showFieldError('email', 'Email address is required.'); return; }
+    if (!payload.message)   { showFieldError('message', 'Please describe your project.'); return; }
+
+    // Loading state
+    btn.textContent = 'Sending…';
+    btn.style.opacity = '.7';
+    btn.style.pointerEvents = 'none';
+
+    try {
+      const res  = await fetch(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+
+      if (data.success) {
+        btn.innerHTML = 'Enquiry Sent ✓';
+        btn.style.background = '#4a9c6e';
+        btn.style.opacity = '1';
+        // Clear form
+        ['fname','lname','email','phone','message'].forEach(id => document.getElementById(id).value = '');
+        document.getElementById('service').value = '';
+      } else if (res.status === 422 && data.errors) {
+        // Server validation errors
+        data.errors.forEach(({ field, message }) => {
+          const map = { firstName:'fname', lastName:'lname', email:'email', phone:'phone', service:'service', message:'message' };
+          if (map[field]) showFieldError(map[field], message);
+        });
+        btn.innerHTML = 'Send Enquiry <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 7h10M7 2l5 5-5 5"/></svg>';
+        btn.style.opacity = '1';
+        btn.style.pointerEvents = 'auto';
+      } else {
+        throw new Error(data.error || 'Unknown error');
+      }
+    } catch (err) {
+      btn.textContent = 'Failed — Try Again';
+      btn.style.background = '#c86e6e';
+      btn.style.opacity = '1';
+      btn.style.pointerEvents = 'auto';
+      console.error('[Form]', err.message);
+    }
+  });
+</script>
+</body>
+</html>
